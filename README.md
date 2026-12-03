@@ -1,53 +1,67 @@
-# Automated Climate Data ETL Pipeline (Linux_ETL)
+# Automated Climate Data Ingestion Pipeline (Linux_ETL)
 
-Historical Linux and Python automation for retrieving ERA5-Land climate data in batches from the Copernicus Climate Data Store (CDS).
+A modernized Python data-ingestion workflow for ERA5-Land hourly climate data, based on historical Linux research automation written in 2020.
 
-## Overview
+## Engineering highlights
 
-This project automates repetitive climate-data acquisition tasks by splitting requests into date ranges, preparing output directories and launching background download jobs. It demonstrates the data-ingestion and orchestration foundations of an ETL workflow; it does not currently implement a full downstream transformation or loading platform.
+- Calendar-aware request partitions with leap-year support.
+- JSON configuration and a dry-run-first command-line interface.
+- Bounded concurrent downloads, exponential retry delays and job logging.
+- Deterministic output paths based on request identity.
+- NetCDF readability, requested-variable and exact hourly-coverage checks.
+- Atomic publication of validated files and restart by skipping completed partitions.
+- Offline tests using synthetic NetCDF data and injected download clients.
 
-## Technical highlights
-
-- Python CDS API integration.
-- Year, month and day-range partitioning.
-- Hourly soil-water variable retrieval in NetCDF format.
-- Bash-based job preparation and background execution.
-- Output directory organization and per-job logs.
-
-## Current workflow
+This is the acquisition stage of an ETL workflow, not a complete transformation or warehouse-loading platform.
 
 ```mermaid
 flowchart TD
- A[Year range and download path] --> B[Bash job preparation]
- B --> C[Date-partitioned background jobs]
- C --> D[Python CDS API requests]
- D --> E[NetCDF files]
- C --> F[Execution logs]
+ A[JSON configuration] --> B[Calendar partition planner]
+ B --> C[Bounded download workers]
+ C --> D[CDS API or injected client]
+ D --> E[Temporary NetCDF]
+ E --> F{Structural validation}
+ F -->|Pass| G[Atomic publish]
+ F -->|Fail| H[Retry or report failure]
+ G --> I[Validated output directory]
 ```
 
-## Repository structure
+## Quick start
+
+Python 3.10 or later:
+
+```bash
+python -m pip install -e ".[test]"
+climate-ingest examples/config.json
+python -m pytest
+```
+
+The default command prints a plan without network requests. Real acquisition requires configured CDS credentials, accepted dataset terms, compatible API access and sufficient disk space:
+
+```bash
+climate-ingest examples/config.json --execute
+```
+
+Review the request fields and quotas against the [Copernicus Climate Data Store](https://cds.climate.copernicus.eu/) before running. Keep credentials outside source control. Do not run multiple independent processes into the same output directory.
+
+## Repository layout
 
 | Path | Purpose |
 | --- | --- |
-| [Auto-download_ERA5/CDS_Download_Year.py](Auto-download_ERA5/CDS_Download_Year.py) | Climate-data request construction |
-| [Auto-download_ERA5/execute.sh](Auto-download_ERA5/execute.sh) | Historical batch orchestration |
-| [Auto-download_ERA5/submit/](Auto-download_ERA5/submit/) | Folder and job preparation scripts |
-| [Auto-download_ERA5/clean_temp.sh](Auto-download_ERA5/clean_temp.sh) | Temporary-file cleanup helper |
+| [src/climate_ingestion/](src/climate_ingestion/) | Modern planner, validator, runner and CLI |
+| [examples/config.json](examples/config.json) | Small leap-year example |
+| [tests/](tests/) | Offline regression tests |
+| [Auto-download_ERA5/](Auto-download_ERA5/) | Original research implementation, preserved unchanged |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Design and failure behavior |
+| [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) | Input and permission considerations |
+| [docs/BENCHMARKS.md](docs/BENCHMARKS.md) | Performance evaluation protocol |
 
-## Prerequisites and safe reproduction
+## Status and limitations
 
-The original scripts require a Linux environment, Bash, Python, cdsapi, appropriate CDS credentials and access to the requested dataset.
+The original Bash scripts rewrite templates in place; they are retained for historical reference, not recommended for execution. The modern pipeline downloads hourly NetCDF partitions and validates structure. It does not certify scientific quality, validate every spatial coordinate, provide byte-level download resumption, or coordinate multiple processes. Network/API compatibility and real-data retrieval require live verification. No throughput improvement is claimed.
 
-The historical orchestrator modifies source templates in place using sed and launches background jobs. Do not run it unmodified against valuable data or a shared checkout. Review paths, dates, cleanup commands, API compatibility and request quotas first; use an isolated working directory and a small date range. Keep credentials outside version control.
-
-See [Copernicus Climate Data Store](https://cds.climate.copernicus.eu/) for dataset access and current API setup.
-
-## Engineering status
-
-Historical data-ingestion automation. Configuration externalization, idempotency, bounded concurrency, retries, file validation and structured logging are proposed improvements, not existing verified features. No current integration-test or production-readiness claim is made.
-
-The related historical repository [Download_ERA5_dataset](https://github.com/3pwei/Download_ERA5_dataset) contains overlapping download scripts. Linux_ETL is the proposed portfolio entry point; consolidation has not yet been performed.
+The related [Download_ERA5_dataset](https://github.com/3pwei/Download_ERA5_dataset) repository contains overlapping historical scripts; its visibility and contents remain unchanged.
 
 ## Author
 
-Wade Huang — Python automation, Linux and data engineering. [Professional portfolio](https://milespapa.com/).
+Wade Huang — Linux automation, scientific data processing and data engineering. [Professional portfolio](https://milespapa.com/).

@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "climate-ingestion"
+version = "0.1.0"
+description = "Configurable ERA5-Land acquisition pipeline"
+requires-python = ">=3.10"
+dependencies = ["cdsapi>=0.7", "xarray>=2023.1", "netCDF4>=1.6", "numpy>=1.24"]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.scripts]
+climate-ingest = "climate_ingestion.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
