@@ -1,0 +1,9 @@
+{
+  "start": "2020-02-28",
+  "end": "2020-03-02",
+  "output": "data",
+  "workers": 2,
+  "attempts": 3,
+  "retry_seconds": 2,
+  "variables": ["volumetric_soil_water_layer_1", "volumetric_soil_water_layer_2"]
+}
